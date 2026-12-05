@@ -1,0 +1,25 @@
+# Dependencies (सभी फोल्डर्स के लिए)
+node_modules/
+
+# Environment variables (पासवर्ड और API keys के लिए)
+.env
+.env.local
+.env.*.local
+
+# Frontend build files
+dist/
+build/
+.next/
+
+# Database & Logs
+*.sqlite
+*.db
+*.sql.gz
+*.log
+npm-debug.log*
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
