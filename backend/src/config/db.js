@@ -10,13 +10,21 @@ const pool = mysql.createPool({
   connectionLimit: 10,
   queueLimit: 0,
   namedPlaceholders: true,
+  // Allow MySQL RSA public key retrieval
+  ssl: false,
+  allowPublicKeyRetrieval: true
 });
 
 async function checkDbConnection() {
   const conn = await pool.getConnection();
+  console.log('Checking database connection...');
   try {
     await conn.ping();
+    console.log('Database connection is healthy.');
     return true;
+  } catch (err) {
+    console.error('Database connection error:', err);
+    throw err;
   } finally {
     conn.release();
   }

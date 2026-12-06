@@ -51,9 +51,11 @@ app.get('/healthz', (_req, res) => res.status(200).json({ status: 'ok' }));
 // Kubernetes readiness probe - verifies DB connectivity
 app.get('/readyz', async (_req, res) => {
   try {
+    console.log('Checking database connection for readiness probe...');
     await checkDbConnection();
     res.status(200).json({ status: 'ready' });
   } catch (err) {
+    // console.log(err)
     res.status(503).json({ status: 'not-ready', error: err.message });
   }
 });
