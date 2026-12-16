@@ -1,0 +1,101 @@
+pipeline{
+    agent any
+
+    stages{
+        stage('checkout'){
+            steps{
+                echo 'Checking out the code from GitHub'
+
+                git branch: 'main',
+                url: 'https://github.com/mannii2001/Three-Tier-Blog-App-CI-CD-Deployment-on-EKS.git'
+            
+
+                script {
+
+                    env.GIT_SHA = sh(
+                        script: 'git rev-parse HEAD',
+                        returnStdout: true
+                    ).trim()
+
+
+                    echo "Git SHA: ${GIT_SHA}"
+                }
+            }
+        }
+
+        stage('SonarQube Analysis') {
+            steps {
+                echo 'Running SonarQube analysis for frontend and backend'
+
+                withSonarQubeEnv('sonarqube') {
+                    script {
+                        def scannerHome = tool 'SonarScanner'
+
+                        sh """
+                            ${scannerHome}/bin/sonar-scanner \
+                            -Dsonar.projectKey=guvi-blog-app \
+                            -Dsonar.projectName=guvi-blog-app \
+                            -Dsonar.sources=frontend/src,backend/src \
+                            -Dsonar.exclusions=**/node_modules/**,**/dist/**,**/coverage/** \
+                            -Dsonar.sourceEncoding=UTF-8
+                        """
+                    }
+                }
+            }
+    }
+
+        stage('Quality Gate'){
+            steps{
+                echo 'Checking SonarQube Quality Gate'
+
+                timeout(time: 10, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
+                }
+            }
+        }
+
+        
+        stage('Build Docker Images') {
+            steps {
+                script {
+                    
+                    echo "Building Docker images with Git SHA: ${env.GIT_SHA}"
+
+                    // Build Frontend Image
+                    echo 'Building Frontend Docker Image'
+
+                    dir('frontend') {
+                        sh """
+                            docker build -t guvi-blog-frontend:${env.GIT_SHA} .
+                        """
+                    }
+
+                    // Build Backend Image
+                    echo 'Building Backend Docker Image'
+
+                    dir('backend') {
+                        sh """
+                            docker build -t guvi-blog-backend:${env.GIT_SHA} .
+                        """
+                    }
+                }
+            }
+        }
+
+        
+    }
+    post {
+        success {
+      echo 'CI/CD Pipeline completed successfully!'
+        }
+
+        failure {
+      echo 'Pipeline failed. Check the failed stage and console output.'
+        }
+
+        always {
+            echo 'Cleaning up workspace...'
+            cleanWs()
+        }
+    }
+}
