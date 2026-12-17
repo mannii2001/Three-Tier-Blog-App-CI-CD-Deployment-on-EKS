@@ -66,6 +66,7 @@ pipeline{
 
                     dir('frontend') {
                         sh """
+                            echo "VITE_API_URL=$VITE_API_URL" > .env
                             docker build -t guvi-blog-frontend:${env.GIT_SHA} .
                         """
                     }
@@ -82,11 +83,44 @@ pipeline{
             }
         }
 
+        stage('Trivy Image Scan') {
+            steps {
+                script {
+                    sh '''
+                        echo "Starting Trivy Image Scan..."
+        
+                        trivy image \
+                        --severity HIGH,CRITICAL \
+                        --format json \
+                        --output trivy-frontend-report.json \
+                        guvi-blog-frontend:${GIT_SHA}
+
+                        trivy image \
+                            --severity HIGH,CRITICAL \
+                            --format json \
+                            --output trivy-backend-report.json \
+                            guvi-blog-backend:${GIT_SHA}    
+
+                        echo "Both Trivy scans completed."
+                    '''
+                }
+
+            }
+        }
         
     }
     post {
         success {
-      echo 'CI/CD Pipeline completed successfully!'
+            echo 'CI/CD Pipeline completed successfully!'
+            archiveArtifacts artifacts: 'trivy-*-report.json',
+                         allowEmptyArchive: true
+
+            recordIssues tools: [
+                trivy(pattern: 'trivy-frontend-report.json'),
+                trivy(pattern: 'trivy-backend-report.json')
+            ]
+            
+            cleanWs()
         }
 
         failure {
@@ -95,7 +129,6 @@ pipeline{
 
         always {
             echo 'Cleaning up workspace...'
-            cleanWs()
         }
     }
 }
