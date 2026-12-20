@@ -1,5 +1,10 @@
 pipeline{
     agent any
+    environment{
+        // VITE_API_URL = 'http://backend-service:8080'
+        NEXUS_URL_frontend = '10.0.20.34:8082'
+        NEXUS_URL_backend = '10.0.20.34:8083'
+    }
 
     stages{
         stage('checkout'){
@@ -105,6 +110,30 @@ pipeline{
                     '''
                 }
 
+            }
+        }
+
+        stage('Push Docker Images to Nexus') {
+            steps{
+                withCredentials(bindings: [usernamePassword(credentialsId: 'nexus-credentials', usernameVariable: 'NEXUS_USERNAME', passwordVariable: 'NEXUS_PASSWORD')]) {
+                    script {
+                        echo "Pushing Docker images to Nexus Repository"
+
+                        // Push Frontend Image
+                        echo 'Pushing Frontend Docker Image'
+                        sh """
+                            docker login -u $NEXUS_USERNAME -p $NEXUS_PASSWORD ${NEXUS_URL_frontend}
+                            docker tag guvi-blog-frontend:${env.GIT_SHA} ${NEXUS_URL_frontend}/repository/docker-repo/guvi-blog-frontend:${env.GIT_SHA}
+                            docker push ${NEXUS_URL_frontend}/repository/docker-repo/guvi-blog-frontend:${env.GIT_SHA}
+                            docker logout ${NEXUS_URL_frontend}
+                            docker login -u $NEXUS_USERNAME -p $NEXUS_PASSWORD ${NEXUS_URL_backend}
+                            docker tag guvi-blog-backend:${env.GIT_SHA} ${NEXUS_URL_backend}/repository/docker-repo/guvi-blog-backend:${env.GIT_SHA}
+                            docker push ${NEXUS_URL_backend}/repository/docker-repo/guvi-blog-backend:${env.GIT_SHA}
+                        """
+
+    
+                    }
+                }
             }
         }
         

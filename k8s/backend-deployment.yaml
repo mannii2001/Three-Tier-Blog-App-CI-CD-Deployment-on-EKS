@@ -1,0 +1,33 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend-deployment
+  namespace: blogapp  
+
+spec:
+  replicas: 2
+
+  selector:
+    matchLabels:
+      app: backend
+
+  template:
+    metadata:
+      labels:
+        app: backend
+
+    spec:
+      imagePullSecrets:
+        - name: nexus-regcred-backend
+      containers:
+        - name: backend
+          image: 10.0.20.34:8083/repository/docker-repo/guvi-blog-backend:437aa666a8eb67c1929de329a9f30879c066dd0b
+
+          ports:
+            - name: http
+              containerPort: 5000
+              protocol: TCP
+
+          envFrom:
+            - secretRef:
+                name: db-secret
