@@ -3,6 +3,13 @@ pipeline{
     environment{
         NEXUS_URL_frontend = '10.0.20.34:8082'
         NEXUS_URL_backend = '10.0.20.34:8083'
+        AWS_REGION          = 'ap-south-1'
+        EKS_CLUSTER_NAME    = 'blogapp-cluster-prod'
+        K8S_NAMESPACE       = 'blogapp'
+        FRONTEND_DEPLOYMENT = 'frontend-deployment'
+        BACKEND_DEPLOYMENT  = 'backend-deployment'
+        FRONTEND_CONTAINER  = 'frontend'
+        BACKEND_CONTAINER   = 'backend'
     }
 
     stages{
@@ -133,6 +140,24 @@ pipeline{
     
                     }
                 }
+            }
+        }
+
+        stage('Deploy to EKS') {
+            steps {
+                sh """
+                    set -e
+                    aws eks update-kubeconfig --region ${AWS_REGION} --name ${EKS_CLUSTER_NAME}
+
+                    kubectl set image deployment/frontend-deployment -n ${K8S_NAMESPACE} frontend=${NEXUS_URL_frontend}/repository/docker-repo/guvi-blog-frontend:${env.GIT_SHA}
+                    kubectl set image deployment/backend-deployment -n ${K8S_NAMESPACE} backend=${NEXUS_URL_backend}/repository/docker-repo/guvi-blog-backend:${env.GIT_SHA}
+
+                    kubectl rollout status deployment/frontend-deployment -n ${K8S_NAMESPACE} --timeout=180s
+                    kubectl rollout status deployment/backend-deployment -n ${K8S_NAMESPACE} --timeout=180s
+
+                    # 4. Show updated pod status
+                    kubectl get pods -n ${K8S_NAMESPACE} -o wide
+                """
             }
         }
         
