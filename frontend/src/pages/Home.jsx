@@ -25,7 +25,7 @@ export default function Home() {
         <div className="container">
           <div className="hero-eyebrow">Notes from production</div>
           <h1>
-            Dispatches from the <em>build pipeline</em>.
+            Dispatches from the <em>build EKS pipeline</em>.
           </h1>
           <p>
             Marginal is a running journal on shipping software that stays up: EKS rollouts,
