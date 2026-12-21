@@ -23,7 +23,7 @@ export default function Home() {
     <>
       <section className="hero">
         <div className="container">
-          <div className="hero-eyebrow">Notes from production</div>
+          <div className="hero-eyebrow">Notes from Production Blog</div>
           <h1>
             Dispatches from the <em>build EKS pipeline</em>.
           </h1>
